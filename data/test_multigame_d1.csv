@@ -1,0 +1,7 @@
+install_date,channel,game,country,platform,bid_strategy,impressions,clicks,installs,spend,cpm,cpc,ctr,cvr,cpi,retention_d1,sessions_d1,tutorial_completions,iap_revenue_d1,ad_revenue_d1,day_of_week,is_weekend,month
+2024-04-05,applovin,puzzle_blast,JP,android,target_cpa,59351,697,50,490.46,9.18,0.7,0.01175,0.07313,9.81,0.2918,143,35,2.55,1.28,4,0,4
+2024-12-26,unity_ads,puzzle_blast,AU,ios,target_cpa,78666,1912,116,589.6,8.46,0.31,0.02431,0.06106,5.08,0.2875,362,79,8.22,5.48,3,0,12
+2024-12-05,unity_ads,kingdom_clash,AU,ios,target_cpa,99766,2299,229,588.62,7.53,0.26,0.02305,0.09991,2.57,0.323,306,137,38.05,17.01,3,0,12
+2024-07-05,unity_ads,kingdom_clash,DE,ios,target_cpa,83253,1518,124,626.49,7.15,0.41,0.01824,0.08193,5.05,0.3614,332,66,27.48,9.5,4,0,7
+2024-01-06,tiktok,speed_racers,AU,android,target_cpa,40393,628,31,216.94,5.1,0.35,0.01557,0.05086,7.0,0.2578,102,17,1.56,0.65,5,1,1
+2024-12-06,google,speed_racers,GB,android,max_installs,89289,1323,125,621.35,7.3,0.47,0.01482,0.09521,4.97,0.348,291,75,8.49,4.28,4,0,12

@@ -1,0 +1,951 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>UA Cohort Intelligence</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;600;700&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+:root {
+  --bg-0: #0a0c10;
+  --bg-1: #10131a;
+  --bg-2: #171c27;
+  --bg-3: #1e2433;
+  --border: #2a3244;
+  --border-bright: #3a4660;
+  --text-0: #e8ecf4;
+  --text-1: #a8b4c8;
+  --text-2: #6b7a94;
+  --accent: #00d4aa;
+  --accent-dim: #00d4aa22;
+  --accent-mid: #00d4aa55;
+  --red: #ff5c6a;
+  --red-dim: #ff5c6a22;
+  --amber: #ffb347;
+  --amber-dim: #ffb34722;
+  --blue: #5b9aff;
+  --mono: 'JetBrains Mono', monospace;
+  --sans: 'DM Sans', sans-serif;
+}
+
+html { font-size: 13px; }
+
+body {
+  background: var(--bg-0);
+  color: var(--text-0);
+  font-family: var(--sans);
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* ── Grain overlay ── */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+  pointer-events: none;
+  z-index: 9999;
+}
+
+/* ── Header ── */
+.header {
+  padding: 20px 28px 16px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: var(--bg-1);
+}
+
+.header-left {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.logo {
+  width: 10px;
+  height: 10px;
+  background: var(--accent);
+  border-radius: 2px;
+  box-shadow: 0 0 12px var(--accent-mid);
+}
+
+.header h1 {
+  font-family: var(--mono);
+  font-size: 1rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-0);
+}
+
+.header-meta {
+  font-family: var(--mono);
+  font-size: 0.78rem;
+  color: var(--text-2);
+  display: flex;
+  gap: 20px;
+}
+
+.header-meta span::before {
+  content: '›';
+  margin-right: 6px;
+  color: var(--accent);
+}
+
+/* ── Filter bar ── */
+.filters {
+  padding: 14px 28px;
+  background: var(--bg-1);
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.filter-group {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.filter-group label {
+  font-family: var(--mono);
+  font-size: 0.65rem;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--text-2);
+}
+
+.filter-group select {
+  appearance: none;
+  background: var(--bg-2);
+  border: 1px solid var(--border);
+  color: var(--text-0);
+  font-family: var(--mono);
+  font-size: 0.82rem;
+  padding: 6px 28px 6px 10px;
+  border-radius: 4px;
+  cursor: pointer;
+  outline: none;
+  transition: border-color 0.15s;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%236b7a94'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 8px center;
+}
+
+.filter-group select:focus {
+  border-color: var(--accent);
+}
+
+.filter-group select:hover {
+  border-color: var(--border-bright);
+}
+
+.filter-reset {
+  align-self: flex-end;
+  background: transparent;
+  border: 1px solid var(--border);
+  color: var(--text-2);
+  font-family: var(--mono);
+  font-size: 0.75rem;
+  padding: 6px 12px;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: all 0.15s;
+  letter-spacing: 0.05em;
+}
+
+.filter-reset:hover {
+  border-color: var(--red);
+  color: var(--red);
+}
+
+/* ── KPI cards ── */
+.kpi-strip {
+  padding: 18px 28px;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 10px;
+}
+
+.kpi {
+  background: var(--bg-1);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 14px 16px;
+  position: relative;
+  overflow: hidden;
+  transition: border-color 0.2s;
+}
+
+.kpi:hover {
+  border-color: var(--border-bright);
+}
+
+.kpi::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+}
+
+.kpi.green::after { background: var(--accent); }
+.kpi.red::after { background: var(--red); }
+.kpi.amber::after { background: var(--amber); }
+.kpi.blue::after { background: var(--blue); }
+
+.kpi-label {
+  font-family: var(--mono);
+  font-size: 0.65rem;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--text-2);
+  margin-bottom: 6px;
+}
+
+.kpi-value {
+  font-family: var(--mono);
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: var(--text-0);
+  line-height: 1;
+}
+
+.kpi-sub {
+  font-family: var(--mono);
+  font-size: 0.72rem;
+  color: var(--text-2);
+  margin-top: 5px;
+}
+
+/* ── Retention sparkline row ── */
+.retention-strip {
+  padding: 0 28px 14px;
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 10px;
+}
+
+.ret-cell {
+  background: var(--bg-1);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 10px 14px;
+  text-align: center;
+}
+
+.ret-day {
+  font-family: var(--mono);
+  font-size: 0.65rem;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--text-2);
+  margin-bottom: 4px;
+}
+
+.ret-val {
+  font-family: var(--mono);
+  font-size: 1.15rem;
+  font-weight: 600;
+}
+
+.ret-bar {
+  margin-top: 6px;
+  height: 3px;
+  background: var(--bg-3);
+  border-radius: 2px;
+  overflow: hidden;
+}
+
+.ret-bar-fill {
+  height: 100%;
+  border-radius: 2px;
+  background: var(--accent);
+  transition: width 0.4s ease;
+}
+
+/* ── Table section ── */
+.table-section {
+  padding: 0 28px 28px;
+}
+
+.table-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 10px;
+}
+
+.table-title {
+  font-family: var(--mono);
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--text-2);
+}
+
+.table-count {
+  font-family: var(--mono);
+  font-size: 0.75rem;
+  color: var(--text-2);
+}
+
+.table-count strong {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.table-wrap {
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  overflow: auto;
+  max-height: 65vh;
+  background: var(--bg-1);
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: var(--mono);
+  font-size: 0.78rem;
+  white-space: nowrap;
+}
+
+thead {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+}
+
+thead th {
+  background: var(--bg-2);
+  color: var(--text-2);
+  font-weight: 500;
+  font-size: 0.68rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  padding: 10px 12px;
+  text-align: right;
+  border-bottom: 1px solid var(--border);
+  cursor: pointer;
+  user-select: none;
+  transition: color 0.15s;
+  position: relative;
+}
+
+thead th:hover {
+  color: var(--text-0);
+}
+
+thead th.sort-asc::after,
+thead th.sort-desc::after {
+  position: absolute;
+  right: 2px;
+  font-size: 0.6rem;
+  color: var(--accent);
+}
+
+thead th.sort-asc::after { content: '▲'; }
+thead th.sort-desc::after { content: '▼'; }
+
+thead th:first-child,
+tbody td:first-child {
+  text-align: left;
+  position: sticky;
+  left: 0;
+  z-index: 5;
+}
+
+thead th:first-child {
+  z-index: 15;
+  background: var(--bg-2);
+}
+
+tbody td:first-child {
+  background: var(--bg-1);
+}
+
+tbody tr:hover td {
+  background: var(--bg-2) !important;
+}
+
+tbody tr:hover td:first-child {
+  background: var(--bg-2) !important;
+}
+
+tbody td {
+  padding: 7px 12px;
+  text-align: right;
+  border-bottom: 1px solid var(--border);
+  color: var(--text-1);
+  transition: background 0.1s;
+}
+
+tbody td.dim { color: var(--text-2); }
+tbody td.bright { color: var(--text-0); font-weight: 500; }
+
+.roas-good { color: var(--accent) !important; }
+.roas-mid { color: var(--amber) !important; }
+.roas-bad { color: var(--red) !important; }
+
+/* ── Pagination ── */
+.pagination {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+  padding: 14px 0 0;
+}
+
+.pagination button {
+  background: var(--bg-2);
+  border: 1px solid var(--border);
+  color: var(--text-1);
+  font-family: var(--mono);
+  font-size: 0.75rem;
+  padding: 5px 10px;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+.pagination button:hover:not(:disabled) {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.pagination button:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+
+.pagination button.active {
+  background: var(--accent-dim);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.page-info {
+  font-family: var(--mono);
+  font-size: 0.72rem;
+  color: var(--text-2);
+  margin: 0 8px;
+}
+
+/* ── Loading ── */
+.loading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 80vh;
+  gap: 16px;
+}
+
+.loading-spinner {
+  width: 24px;
+  height: 24px;
+  border: 2px solid var(--border);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.loading-text {
+  font-family: var(--mono);
+  font-size: 0.82rem;
+  color: var(--text-2);
+}
+
+/* ── Tabs ── */
+.view-tabs {
+  padding: 12px 28px 0;
+  display: flex;
+  gap: 2px;
+}
+
+.view-tab {
+  font-family: var(--mono);
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  padding: 8px 16px;
+  background: transparent;
+  border: 1px solid transparent;
+  border-bottom: none;
+  color: var(--text-2);
+  cursor: pointer;
+  border-radius: 4px 4px 0 0;
+  transition: all 0.15s;
+}
+
+.view-tab:hover { color: var(--text-1); }
+
+.view-tab.active {
+  background: var(--bg-1);
+  border-color: var(--border);
+  color: var(--accent);
+}
+
+/* ── Aggregated view ── */
+.agg-section { padding: 0 28px 28px; }
+
+.agg-table-wrap {
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  overflow: auto;
+  max-height: 55vh;
+  background: var(--bg-1);
+}
+
+/* ── Responsive ── */
+@media (max-width: 900px) {
+  .kpi-strip { grid-template-columns: repeat(3, 1fr); }
+  .retention-strip { grid-template-columns: repeat(3, 1fr); }
+}
+</style>
+</head>
+<body>
+
+<div id="loading" class="loading">
+  <div class="loading-spinner"></div>
+  <div class="loading-text">Loading cohort data...</div>
+</div>
+
+<div id="app" style="display:none">
+  <div class="header">
+    <div class="header-left">
+      <div class="logo"></div>
+      <h1>UA Cohort Intelligence</h1>
+    </div>
+    <div class="header-meta">
+      <span id="meta-rows"></span>
+      <span id="meta-dates"></span>
+    </div>
+  </div>
+
+  <div class="filters" id="filters"></div>
+
+  <div class="kpi-strip" id="kpis"></div>
+
+  <div class="retention-strip" id="retention"></div>
+
+  <div class="view-tabs">
+    <button class="view-tab active" data-view="raw">Cohort Rows</button>
+    <button class="view-tab" data-view="agg">Aggregated by Date</button>
+  </div>
+
+  <!-- Raw cohort table -->
+  <div class="table-section" id="raw-view">
+    <div class="table-header">
+      <div class="table-title">Cohort-Level Data</div>
+      <div class="table-count" id="row-count"></div>
+    </div>
+    <div class="table-wrap" id="table-wrap">
+      <table>
+        <thead id="thead"></thead>
+        <tbody id="tbody"></tbody>
+      </table>
+    </div>
+    <div class="pagination" id="pagination"></div>
+  </div>
+
+  <!-- Aggregated view -->
+  <div class="agg-section" id="agg-view" style="display:none">
+    <div class="table-header">
+      <div class="table-title">Daily Aggregates</div>
+      <div class="table-count" id="agg-count"></div>
+    </div>
+    <div class="agg-table-wrap">
+      <table>
+        <thead id="agg-thead"></thead>
+        <tbody id="agg-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<script>
+const ROWS_PER_PAGE = 100;
+let allData = [];
+let filteredData = [];
+let currentPage = 0;
+let sortCol = null;
+let sortAsc = true;
+
+const DISPLAY_COLS = [
+  'install_date', 'campaign_name', 'channel', 'game', 'country', 'platform',
+  'installs', 'spend', 'cpi',
+  'retention_d1', 'retention_d3', 'retention_d7', 'retention_d14', 'retention_d30', 'retention_d60',
+  'sessions_d1', 'tutorial_completions',
+  'iap_revenue_d1', 'ad_revenue_d1',
+  'total_revenue_d7', 'total_revenue_d30', 'total_revenue_d60',
+  'roas_d7', 'roas_d30', 'roas_d60',
+  'ltv_d30', 'ltv_d60',
+];
+
+const COL_LABELS = {
+  install_date: 'Date', campaign_name: 'Campaign', channel: 'Network',
+  game: 'Game', country: 'Geo', platform: 'Platform',
+  installs: 'Installs', spend: 'Spend', cpi: 'CPI',
+  retention_d1: 'R1', retention_d3: 'R3', retention_d7: 'R7',
+  retention_d14: 'R14', retention_d30: 'R30', retention_d60: 'R60',
+  sessions_d1: 'Sess D1', tutorial_completions: 'Tutorial',
+  iap_revenue_d1: 'IAP D1', ad_revenue_d1: 'Ad D1',
+  total_revenue_d7: 'Rev D7', total_revenue_d30: 'Rev D30', total_revenue_d60: 'Rev D60',
+  roas_d7: 'ROAS D7', roas_d30: 'ROAS D30', roas_d60: 'ROAS D60',
+  ltv_d30: 'LTV D30', ltv_d60: 'LTV D60',
+};
+
+const FILTER_COLS = ['channel', 'game', 'country', 'platform', 'bid_strategy'];
+const FILTER_LABELS = { channel: 'Network', game: 'Game', country: 'Geo', platform: 'Platform', bid_strategy: 'Bid Strategy' };
+
+const NUMERIC = new Set([
+  'impressions','clicks','installs','spend','cpm','cpc','ctr','cvr','cpi',
+  'retention_d1','retention_d3','retention_d7','retention_d14','retention_d30','retention_d60',
+  'sessions_d1','tutorial_completions',
+  'iap_revenue_d1','ad_revenue_d1','iap_revenue_d3','ad_revenue_d3',
+  'iap_revenue_d7','ad_revenue_d7','iap_revenue_d14','ad_revenue_d14',
+  'iap_revenue_d30','ad_revenue_d30','iap_revenue_d60','ad_revenue_d60',
+  'total_revenue_d7','total_revenue_d30','total_revenue_d60',
+  'roas_d7','roas_d30','roas_d60',
+  'ltv_d30','ltv_d60','ltv_d30_forecast','ltv_d60_forecast',
+  'day_of_week','is_weekend','month',
+]);
+
+function fmt(col, val) {
+  if (val == null || val === '') return '—';
+  if (col.startsWith('retention_')) return (val * 100).toFixed(1) + '%';
+  if (col.startsWith('roas_')) return (val * 100).toFixed(1) + '%';
+  if (col === 'ctr' || col === 'cvr') return (val * 100).toFixed(2) + '%';
+  if (col === 'spend' || col === 'cpi' || col === 'cpc' || col === 'cpm') return '$' + val.toFixed(2);
+  if (col.includes('revenue') || col.startsWith('ltv_')) return '$' + val.toFixed(2);
+  if (col === 'installs' || col === 'impressions' || col === 'clicks' || col === 'sessions_d1' || col === 'tutorial_completions')
+    return val.toLocaleString();
+  return val;
+}
+
+function cellClass(col, val) {
+  if (col.startsWith('roas_')) {
+    if (val >= 0.5) return 'roas-good';
+    if (val >= 0.2) return 'roas-mid';
+    return 'roas-bad';
+  }
+  if (col === 'install_date' || col === 'campaign_name') return 'bright';
+  if (col === 'channel' || col === 'game' || col === 'country' || col === 'platform') return 'dim';
+  return '';
+}
+
+// ── Filters ──
+function buildFilters() {
+  const container = document.getElementById('filters');
+  FILTER_COLS.forEach(col => {
+    const vals = [...new Set(allData.map(r => r[col]))].sort();
+    const group = document.createElement('div');
+    group.className = 'filter-group';
+    group.innerHTML = `
+      <label>${FILTER_LABELS[col] || col}</label>
+      <select data-col="${col}">
+        <option value="">All</option>
+        ${vals.map(v => `<option value="${v}">${v}</option>`).join('')}
+      </select>
+    `;
+    container.appendChild(group);
+  });
+
+  // date range filters
+  const dates = [...new Set(allData.map(r => r.install_date))].sort();
+  const months = [...new Set(dates.map(d => d.slice(0, 7)))].sort();
+  const monthGroup = document.createElement('div');
+  monthGroup.className = 'filter-group';
+  monthGroup.innerHTML = `
+    <label>Month</label>
+    <select data-col="__month">
+      <option value="">All</option>
+      ${months.map(m => `<option value="${m}">${m}</option>`).join('')}
+    </select>
+  `;
+  container.appendChild(monthGroup);
+
+  const resetBtn = document.createElement('button');
+  resetBtn.className = 'filter-reset';
+  resetBtn.textContent = 'Reset';
+  resetBtn.onclick = () => {
+    container.querySelectorAll('select').forEach(s => s.value = '');
+    applyFilters();
+  };
+  container.appendChild(resetBtn);
+
+  container.querySelectorAll('select').forEach(s => {
+    s.addEventListener('change', applyFilters);
+  });
+}
+
+function applyFilters() {
+  const selects = document.querySelectorAll('.filters select');
+  const filters = {};
+  selects.forEach(s => {
+    if (s.value) filters[s.dataset.col] = s.value;
+  });
+
+  filteredData = allData.filter(row => {
+    for (const [col, val] of Object.entries(filters)) {
+      if (col === '__month') {
+        if (!row.install_date.startsWith(val)) return false;
+      } else if (row[col] != val) return false;
+    }
+    return true;
+  });
+
+  currentPage = 0;
+  sortCol = null;
+  sortAsc = true;
+  render();
+}
+
+// ── KPIs ──
+function renderKPIs() {
+  const d = filteredData;
+  const totalSpend = d.reduce((s, r) => s + r.spend, 0);
+  const totalInstalls = d.reduce((s, r) => s + r.installs, 0);
+  const totalRevD30 = d.reduce((s, r) => s + r.total_revenue_d30, 0);
+  const totalRevD60 = d.reduce((s, r) => s + r.total_revenue_d60, 0);
+  const avgCPI = totalInstalls > 0 ? totalSpend / totalInstalls : 0;
+  const roasD30 = totalSpend > 0 ? totalRevD30 / totalSpend : 0;
+  const roasD60 = totalSpend > 0 ? totalRevD60 / totalSpend : 0;
+  const ltvD30 = totalInstalls > 0 ? totalRevD30 / totalInstalls : 0;
+
+  const kpis = [
+    { label: 'Total Spend', value: '$' + totalSpend.toLocaleString(undefined, {maximumFractionDigits: 0}), sub: d.length.toLocaleString() + ' cohorts', cls: 'blue' },
+    { label: 'Total Installs', value: totalInstalls.toLocaleString(), sub: 'across ' + new Set(d.map(r=>r.campaign_id)).size + ' campaigns', cls: 'green' },
+    { label: 'Avg CPI', value: '$' + avgCPI.toFixed(2), sub: 'spend / installs', cls: 'amber' },
+    { label: 'Revenue D30', value: '$' + totalRevD30.toLocaleString(undefined, {maximumFractionDigits: 0}), sub: 'cumulative IAP + ad', cls: 'green' },
+    { label: 'ROAS D30', value: (roasD30 * 100).toFixed(1) + '%', sub: roasD30 >= 0.3 ? 'on track' : 'below target', cls: roasD30 >= 0.3 ? 'green' : 'red' },
+    { label: 'ROAS D60', value: (roasD60 * 100).toFixed(1) + '%', sub: roasD60 >= 0.5 ? 'healthy' : 'needs scaling', cls: roasD60 >= 0.5 ? 'green' : 'amber' },
+    { label: 'LTV D30', value: '$' + ltvD30.toFixed(3), sub: 'per install', cls: 'blue' },
+  ];
+
+  document.getElementById('kpis').innerHTML = kpis.map(k => `
+    <div class="kpi ${k.cls}">
+      <div class="kpi-label">${k.label}</div>
+      <div class="kpi-value">${k.value}</div>
+      <div class="kpi-sub">${k.sub}</div>
+    </div>
+  `).join('');
+}
+
+// ── Retention strip ──
+function renderRetention() {
+  const d = filteredData;
+  const days = [1, 3, 7, 14, 30, 60];
+
+  document.getElementById('retention').innerHTML = days.map(day => {
+    const col = `retention_d${day}`;
+    const vals = d.map(r => r[col]).filter(v => v != null);
+    const avg = vals.length ? vals.reduce((s, v) => s + v, 0) / vals.length : 0;
+    const pct = (avg * 100).toFixed(1);
+    const barW = Math.min(avg / 0.5 * 100, 100); // scale bar: 50% = full
+    return `
+      <div class="ret-cell">
+        <div class="ret-day">R${day}</div>
+        <div class="ret-val" style="color: var(--accent)">${pct}%</div>
+        <div class="ret-bar"><div class="ret-bar-fill" style="width:${barW}%"></div></div>
+      </div>
+    `;
+  }).join('');
+}
+
+// ── Table ──
+function renderTable() {
+  // sort
+  let data = [...filteredData];
+  if (sortCol) {
+    data.sort((a, b) => {
+      let va = a[sortCol], vb = b[sortCol];
+      if (va == null) return 1;
+      if (vb == null) return -1;
+      if (typeof va === 'string') return sortAsc ? va.localeCompare(vb) : vb.localeCompare(va);
+      return sortAsc ? va - vb : vb - va;
+    });
+  }
+
+  const totalPages = Math.ceil(data.length / ROWS_PER_PAGE);
+  const start = currentPage * ROWS_PER_PAGE;
+  const page = data.slice(start, start + ROWS_PER_PAGE);
+
+  document.getElementById('row-count').innerHTML = `Showing <strong>${start + 1}–${Math.min(start + ROWS_PER_PAGE, data.length)}</strong> of <strong>${data.length.toLocaleString()}</strong>`;
+
+  // header
+  document.getElementById('thead').innerHTML = '<tr>' + DISPLAY_COLS.map(col => {
+    let cls = '';
+    if (sortCol === col) cls = sortAsc ? 'sort-asc' : 'sort-desc';
+    return `<th class="${cls}" data-col="${col}">${COL_LABELS[col] || col}</th>`;
+  }).join('') + '</tr>';
+
+  // body
+  document.getElementById('tbody').innerHTML = page.map(row =>
+    '<tr>' + DISPLAY_COLS.map(col =>
+      `<td class="${cellClass(col, row[col])}">${fmt(col, row[col])}</td>`
+    ).join('') + '</tr>'
+  ).join('');
+
+  // sort handlers
+  document.querySelectorAll('#thead th').forEach(th => {
+    th.onclick = () => {
+      const col = th.dataset.col;
+      if (sortCol === col) sortAsc = !sortAsc;
+      else { sortCol = col; sortAsc = true; }
+      renderTable();
+    };
+  });
+
+  // pagination
+  renderPagination(totalPages);
+}
+
+function renderPagination(totalPages) {
+  const container = document.getElementById('pagination');
+  if (totalPages <= 1) { container.innerHTML = ''; return; }
+
+  let html = '';
+  html += `<button ${currentPage === 0 ? 'disabled' : ''} data-page="${currentPage - 1}">‹ Prev</button>`;
+
+  const maxButtons = 7;
+  let startPage = Math.max(0, currentPage - Math.floor(maxButtons / 2));
+  let endPage = Math.min(totalPages, startPage + maxButtons);
+  if (endPage - startPage < maxButtons) startPage = Math.max(0, endPage - maxButtons);
+
+  for (let i = startPage; i < endPage; i++) {
+    html += `<button class="${i === currentPage ? 'active' : ''}" data-page="${i}">${i + 1}</button>`;
+  }
+
+  html += `<button ${currentPage >= totalPages - 1 ? 'disabled' : ''} data-page="${currentPage + 1}">Next ›</button>`;
+  html += `<span class="page-info">${totalPages} pages</span>`;
+
+  container.innerHTML = html;
+  container.querySelectorAll('button').forEach(btn => {
+    btn.onclick = () => {
+      const p = parseInt(btn.dataset.page);
+      if (!isNaN(p) && p >= 0 && p < totalPages) {
+        currentPage = p;
+        renderTable();
+        document.getElementById('table-wrap').scrollTop = 0;
+      }
+    };
+  });
+}
+
+// ── Aggregated view ──
+function renderAggView() {
+  const byDate = {};
+  filteredData.forEach(row => {
+    const d = row.install_date;
+    if (!byDate[d]) byDate[d] = { install_date: d, installs: 0, spend: 0, rev_d7: 0, rev_d30: 0, rev_d60: 0, ret1: [], ret3: [], ret7: [], ret14: [], ret30: [], ret60: [] };
+    const b = byDate[d];
+    b.installs += row.installs;
+    b.spend += row.spend;
+    b.rev_d7 += row.total_revenue_d7;
+    b.rev_d30 += row.total_revenue_d30;
+    b.rev_d60 += row.total_revenue_d60;
+    b.ret1.push(row.retention_d1);
+    b.ret3.push(row.retention_d3);
+    b.ret7.push(row.retention_d7);
+    b.ret14.push(row.retention_d14);
+    b.ret30.push(row.retention_d30);
+    b.ret60.push(row.retention_d60);
+  });
+
+  const aggData = Object.values(byDate).sort((a, b) => b.install_date.localeCompare(a.install_date));
+  const avg = arr => arr.length ? arr.reduce((s, v) => s + v, 0) / arr.length : 0;
+
+  document.getElementById('agg-count').innerHTML = `<strong>${aggData.length}</strong> days`;
+
+  const aggCols = ['Date', 'Installs', 'Spend', 'CPI', 'R1', 'R3', 'R7', 'R14', 'R30', 'R60', 'Rev D7', 'Rev D30', 'Rev D60', 'ROAS D7', 'ROAS D30', 'ROAS D60'];
+
+  document.getElementById('agg-thead').innerHTML = '<tr>' + aggCols.map(c => `<th>${c}</th>`).join('') + '</tr>';
+
+  document.getElementById('agg-tbody').innerHTML = aggData.map(row => {
+    const cpi = row.installs > 0 ? row.spend / row.installs : 0;
+    const roas7 = row.spend > 0 ? row.rev_d7 / row.spend : 0;
+    const roas30 = row.spend > 0 ? row.rev_d30 / row.spend : 0;
+    const roas60 = row.spend > 0 ? row.rev_d60 / row.spend : 0;
+
+    const roasClass = v => v >= 0.5 ? 'roas-good' : v >= 0.2 ? 'roas-mid' : 'roas-bad';
+
+    return `<tr>
+      <td class="bright">${row.install_date}</td>
+      <td>${row.installs.toLocaleString()}</td>
+      <td>$${row.spend.toLocaleString(undefined, {maximumFractionDigits: 0})}</td>
+      <td>$${cpi.toFixed(2)}</td>
+      <td>${(avg(row.ret1) * 100).toFixed(1)}%</td>
+      <td>${(avg(row.ret3) * 100).toFixed(1)}%</td>
+      <td>${(avg(row.ret7) * 100).toFixed(1)}%</td>
+      <td>${(avg(row.ret14) * 100).toFixed(1)}%</td>
+      <td>${(avg(row.ret30) * 100).toFixed(1)}%</td>
+      <td>${(avg(row.ret60) * 100).toFixed(1)}%</td>
+      <td>$${row.rev_d7.toLocaleString(undefined, {maximumFractionDigits: 0})}</td>
+      <td>$${row.rev_d30.toLocaleString(undefined, {maximumFractionDigits: 0})}</td>
+      <td>$${row.rev_d60.toLocaleString(undefined, {maximumFractionDigits: 0})}</td>
+      <td class="${roasClass(roas7)}">${(roas7 * 100).toFixed(1)}%</td>
+      <td class="${roasClass(roas30)}">${(roas30 * 100).toFixed(1)}%</td>
+      <td class="${roasClass(roas60)}">${(roas60 * 100).toFixed(1)}%</td>
+    </tr>`;
+  }).join('');
+}
+
+// ── View tabs ──
+document.querySelectorAll('.view-tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    document.querySelectorAll('.view-tab').forEach(t => t.classList.remove('active'));
+    tab.classList.add('active');
+    const view = tab.dataset.view;
+    document.getElementById('raw-view').style.display = view === 'raw' ? '' : 'none';
+    document.getElementById('agg-view').style.display = view === 'agg' ? '' : 'none';
+    if (view === 'agg') renderAggView();
+  });
+});
+
+// ── Render all ──
+function render() {
+  renderKPIs();
+  renderRetention();
+  renderTable();
+  if (document.querySelector('.view-tab.active')?.dataset.view === 'agg') renderAggView();
+}
+
+// ── Load CSV ──
+Papa.parse('data/cohorts.csv', {
+  download: true,
+  header: true,
+  dynamicTyping: true,
+  skipEmptyLines: true,
+  complete: function(results) {
+    allData = results.data.filter(r => r.install_date);
+    filteredData = [...allData];
+
+    document.getElementById('meta-rows').textContent = allData.length.toLocaleString() + ' rows';
+    const dates = allData.map(r => r.install_date).sort();
+    document.getElementById('meta-dates').textContent = dates[0] + ' → ' + dates[dates.length - 1];
+
+    buildFilters();
+    render();
+
+    document.getElementById('loading').style.display = 'none';
+    document.getElementById('app').style.display = '';
+  }
+});
+</script>
+</body>
+</html>

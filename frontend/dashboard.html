@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ROAS Predictor</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;600;700&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+:root {
+  --bg-0: #060810;
+  --bg-1: #0b0e16;
+  --bg-2: #11151e;
+  --bg-3: #181d28;
+  --border: #222838;
+  --border-bright: #323e54;
+  --text-0: #f0f2f8;
+  --text-1: #cdd4e2;
+  --text-2: #8a96ac;
+  --accent: #00d4aa;
+  --accent-dim: #00d4aa22;
+  --accent-mid: #00d4aa55;
+  --red: #ff5c6a;
+  --red-dim: #ff5c6a22;
+  --amber: #ffb347;
+  --amber-dim: #ffb34722;
+  --blue: #5b9aff;
+  --mono: 'JetBrains Mono', monospace;
+  --sans: 'DM Sans', sans-serif;
+}
+
+html { font-size: 13px; }
+body { background: var(--bg-0); color: var(--text-0); font-family: var(--sans); min-height: 100vh; overflow-x: hidden; }
+body::before { content: ''; position: fixed; inset: 0; background: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.4' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.02'/%3E%3C/svg%3E"); pointer-events: none; z-index: 9999; }
+
+.header { padding: 20px 28px 16px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; background: var(--bg-1); }
+.header-left { display: flex; align-items: center; gap: 14px; }
+.logo { width: 10px; height: 10px; background: var(--accent); border-radius: 2px; box-shadow: 0 0 12px var(--accent-mid); }
+.header h1 { font-family: var(--mono); font-size: 1rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; }
+
+select { appearance: none; background: var(--bg-2); border: 1px solid var(--border); color: var(--text-0); font-family: var(--mono); font-size: 0.82rem; padding: 8px 12px; border-radius: 4px; outline: none; transition: border-color 0.15s; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%238a96ac'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 8px center; padding-right: 28px; cursor: pointer; }
+select:focus { border-color: var(--accent); }
+
+.section { padding: 20px 28px; }
+.upload-row { display: flex; gap: 12px; align-items: flex-end; margin-bottom: 20px; }
+.upload-zone { flex: 1; border: 2px dashed var(--border); border-radius: 8px; padding: 24px 32px; text-align: center; cursor: pointer; transition: all 0.2s; background: var(--bg-1); }
+.upload-zone:hover, .upload-zone.dragover { border-color: var(--accent); background: var(--accent-dim); }
+.upload-zone-text { font-family: var(--mono); font-size: 0.82rem; color: var(--text-2); }
+.upload-zone-text strong { color: var(--accent); }
+
+.predict-btn { font-family: var(--mono); font-size: 0.82rem; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; padding: 10px 28px; background: var(--accent); color: var(--bg-0); border: none; border-radius: 6px; cursor: pointer; transition: all 0.2s; white-space: nowrap; }
+.predict-btn:hover { filter: brightness(1.15); }
+.predict-btn:disabled { opacity: 0.4; cursor: default; }
+
+.sample-section { margin-bottom: 16px; }
+.sample-label { font-family: var(--mono); font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.1em; color: var(--text-2); margin-bottom: 8px; }
+.sample-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+.sample-btn { font-family: var(--mono); font-size: 0.75rem; padding: 8px 16px; background: var(--bg-2); border: 1px solid var(--border); color: var(--text-1); border-radius: 6px; cursor: pointer; transition: all 0.15s; }
+.sample-btn:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-dim); }
+.sample-btn.active { border-color: var(--accent); color: var(--accent); }
+
+.error-banner { background: var(--red-dim); border: 1px solid var(--red); border-radius: 6px; padding: 12px 16px; font-family: var(--mono); font-size: 0.78rem; color: var(--red); margin: 12px 0; display: none; }
+.error-banner.visible { display: block; }
+
+.results-area { display: none; }
+.results-area.visible { display: block; }
+
+.result-tabs { display: flex; gap: 2px; border-bottom: 1px solid var(--border); margin-bottom: 16px; }
+.result-tab { font-family: var(--mono); font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.08em; padding: 8px 16px; background: transparent; border: 1px solid transparent; border-bottom: none; color: var(--text-2); cursor: pointer; border-radius: 4px 4px 0 0; transition: all 0.15s; }
+.result-tab:hover { color: var(--text-1); }
+.result-tab.active { background: var(--bg-1); border-color: var(--border); color: var(--accent); }
+.result-panel { display: none; }
+.result-panel.active { display: block; }
+
+/* Horizon strip */
+.horizon-strip { display: flex; gap: 8px; margin-bottom: 20px; flex-wrap: wrap; }
+.horizon-card { background: var(--bg-1); border: 1px solid var(--border); border-radius: 8px; padding: 12px 16px; flex: 1; min-width: 120px; text-align: center; position: relative; overflow: hidden; }
+.horizon-card::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px; }
+.horizon-card.green::before { background: var(--accent); }
+.horizon-card.yellow::before { background: var(--amber); }
+.horizon-card.red::before { background: var(--red); }
+.horizon-label { font-family: var(--mono); font-size: 0.62rem; text-transform: uppercase; letter-spacing: 0.1em; color: var(--text-2); margin-bottom: 4px; }
+.horizon-value { font-family: var(--mono); font-size: 1.4rem; font-weight: 700; }
+.horizon-value.green { color: var(--accent); }
+.horizon-value.yellow { color: var(--amber); }
+.horizon-value.red { color: var(--red); }
+.horizon-signal { font-family: var(--mono); font-size: 0.65rem; margin-top: 3px; }
+
+.info-bar { display: flex; gap: 20px; padding: 10px 16px; background: var(--bg-1); border: 1px solid var(--border); border-radius: 6px; margin-bottom: 16px; font-family: var(--mono); font-size: 0.75rem; color: var(--text-2); align-items: center; flex-wrap: wrap; }
+.info-bar span::before { content: '>'; margin-right: 6px; color: var(--accent); }
+.info-bar .spacer { flex: 1; }
+
+.download-btn { font-family: var(--mono); font-size: 0.72rem; padding: 6px 16px; background: var(--bg-2); border: 1px solid var(--accent); color: var(--accent); border-radius: 4px; cursor: pointer; transition: all 0.15s; }
+.download-btn:hover { background: var(--accent-dim); }
+
+.table-wrap { border: 1px solid var(--border); border-radius: 6px; overflow: auto; max-height: 60vh; background: var(--bg-1); }
+table { width: 100%; border-collapse: collapse; font-family: var(--mono); font-size: 0.78rem; white-space: nowrap; }
+thead { position: sticky; top: 0; z-index: 10; }
+thead th { background: var(--bg-2); color: var(--text-2); font-weight: 500; font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.08em; padding: 10px 12px; text-align: right; border-bottom: 1px solid var(--border); }
+thead th:first-child { text-align: left; }
+tbody td { padding: 7px 12px; text-align: right; border-bottom: 1px solid var(--border); color: var(--text-1); }
+tbody td:first-child { text-align: left; color: var(--text-0); }
+tbody tr:hover td { background: var(--bg-2); }
+
+.sg { color: var(--accent) !important; font-weight: 600; }
+.sy { color: var(--amber) !important; font-weight: 600; }
+.sr { color: var(--red) !important; font-weight: 600; }
+.dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; }
+.dot.green { background: var(--accent); }
+.dot.yellow { background: var(--amber); }
+.dot.red { background: var(--red); }
+
+.stats-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 10px; margin-bottom: 16px; }
+.stat-card { background: var(--bg-1); border: 1px solid var(--border); border-radius: 8px; padding: 12px 14px; text-align: center; }
+.stat-label { font-family: var(--mono); font-size: 0.62rem; text-transform: uppercase; letter-spacing: 0.1em; color: var(--text-2); margin-bottom: 4px; }
+.stat-value { font-family: var(--mono); font-size: 1.3rem; font-weight: 700; color: var(--text-0); }
+.stat-sub { font-family: var(--mono); font-size: 0.65rem; color: var(--text-2); margin-top: 2px; }
+
+.bar-chart { margin-bottom: 16px; }
+.bar-row { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
+.bar-label { font-family: var(--mono); font-size: 0.72rem; color: var(--text-2); width: 100px; text-align: right; flex-shrink: 0; }
+.bar-track { flex: 1; height: 18px; background: var(--bg-2); border-radius: 3px; overflow: hidden; }
+.bar-fill { height: 100%; background: var(--accent); border-radius: 3px; transition: width 0.3s; display: flex; align-items: center; justify-content: flex-end; padding-right: 6px; font-family: var(--mono); font-size: 0.65rem; color: var(--bg-0); font-weight: 600; min-width: 30px; }
+
+.spinner { display: inline-block; width: 16px; height: 16px; border: 2px solid var(--border); border-top-color: var(--accent); border-radius: 50%; animation: spin 0.8s linear infinite; margin-right: 8px; vertical-align: middle; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.hidden { display: none; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-left">
+    <div class="logo"></div>
+    <h1>ROAS Predictor</h1>
+  </div>
+  <select id="model-select" style="width:170px;">
+    <option value="lightgbm" selected>LightGBM (Primary)</option>
+    <option value="ridge">Ridge (Baseline)</option>
+    <option value="ols">OLS</option>
+    <option value="segment_avg">Segment Average</option>
+  </select>
+</div>
+
+<div class="section">
+  <div class="sample-section">
+    <div class="sample-label">Load sample dataset</div>
+    <div class="sample-btns" id="sample-btns"></div>
+  </div>
+
+  <div class="upload-row">
+    <div class="upload-zone" id="upload-zone">
+      <div class="upload-zone-text"><strong>Drop CSV</strong> or click to browse</div>
+    </div>
+    <input type="file" id="file-input" accept=".csv" style="display:none">
+    <button class="predict-btn" id="btn-predict" disabled>Predict</button>
+  </div>
+
+  <div class="error-banner" id="upload-error"></div>
+
+  <div class="results-area" id="results-area">
+    <div class="info-bar" id="info-bar"></div>
+
+    <!-- Horizon cards: avg predicted ROAS per horizon with break-even signals -->
+    <div class="horizon-strip" id="horizon-strip"></div>
+
+    <div class="result-tabs">
+      <button class="result-tab active" data-panel="predictions">Predictions</button>
+      <button class="result-tab" data-panel="data">Uploaded Data</button>
+    </div>
+
+    <div class="result-panel active" id="panel-predictions">
+      <div class="table-wrap">
+        <table><thead id="pred-thead"></thead><tbody id="pred-tbody"></tbody></table>
+      </div>
+    </div>
+
+    <div class="result-panel" id="panel-data">
+      <div class="stats-grid" id="data-stats"></div>
+      <div id="data-charts"></div>
+      <div class="table-wrap">
+        <table><thead id="data-thead"></thead><tbody id="data-tbody"></tbody></table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="config.js"></script>
+<script>
+const API = window.location.hostname === 'localhost' ? "http://localhost:8000" : window.API_URL;
+const HORIZONS = ['roas_d7','roas_d30','roas_d60','roas_d90','roas_d120','roas_d360'];
+const HORIZON_LABELS = {roas_d7:'ROAS@D7',roas_d30:'ROAS@D30',roas_d60:'ROAS@D60',roas_d90:'ROAS@D90',roas_d120:'ROAS@D120',roas_d360:'ROAS@D360'};
+
+let selectedModel = "lightgbm";
+let uploadFile = null;
+let lastCsv = null;
+let rawRows = null;
+
+// Sample datasets — buttons always visible, data fetched from API on click
+const SAMPLES = [
+  { name: 'ua_portfolio_q1', label: 'UA Portfolio Q1 2025', description: '15 campaigns — Day 1 post-install signals' },
+  { name: 'apac_ios_d3', label: 'APAC iOS Cohorts', description: '12 campaigns — Day 3 post-install signals' },
+  { name: 'multi_channel_review', label: 'Multi-Channel Review', description: '15 campaigns across networks — Day 1 signals' },
+  { name: 'budget_reallocation', label: 'Budget Reallocation', description: '15 campaigns — mixed performance for spend optimization' },
+];
+(function renderSampleBtns() {
+  const container = document.getElementById('sample-btns');
+  SAMPLES.forEach(s => {
+    const btn = document.createElement('button');
+    btn.className = 'sample-btn';
+    btn.textContent = s.label;
+    btn.title = s.description;
+    btn.addEventListener('click', () => loadSample(s.name, s.label, btn));
+    container.appendChild(btn);
+  });
+})();
+
+async function loadSample(name, label, btn) {
+  document.querySelectorAll('.sample-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  btn.textContent = 'Loading...';
+  try {
+    const res = await fetch(`${API}/samples/${name}`);
+    if (!res.ok) throw new Error(await res.text());
+    const csvText = await res.text();
+    const blob = new Blob([csvText], { type: 'text/csv' });
+    uploadFile = new File([blob], `${name}.csv`, { type: 'text/csv' });
+    const parsed = Papa.parse(csvText, { header: true, dynamicTyping: true, skipEmptyLines: true });
+    rawRows = parsed.data;
+    const zone = document.getElementById('upload-zone');
+    zone.querySelector('.upload-zone-text').innerHTML = `<strong>${label}</strong> (${rawRows.length} cohorts)`;
+    document.getElementById('btn-predict').disabled = false;
+    document.getElementById('btn-predict').click();
+  } catch(e) {
+    const err = document.getElementById('upload-error');
+    err.textContent = 'Error loading sample: ' + e.message;
+    err.classList.add('visible');
+  }
+  btn.textContent = label;
+}
+
+function signalClass(v) { return v >= 1.0 ? 'green' : v >= 0.8 ? 'yellow' : 'red'; }
+function signalLabel(v) { return v >= 1.0 ? 'PROFITABLE' : v >= 0.8 ? 'NEAR BREAK-EVEN' : 'NOT PROFITABLE'; }
+
+// Model selector
+document.getElementById('model-select').addEventListener('change', e => {
+  selectedModel = e.target.value;
+  if (uploadFile) document.getElementById('btn-predict').click();
+});
+
+// Result sub-tabs
+document.querySelectorAll('.result-tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    document.querySelectorAll('.result-tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.result-panel').forEach(p => p.classList.remove('active'));
+    tab.classList.add('active');
+    document.getElementById('panel-' + tab.dataset.panel).classList.add('active');
+  });
+});
+
+// File handling
+const zone = document.getElementById('upload-zone');
+const fileIn = document.getElementById('file-input');
+zone.addEventListener('click', () => fileIn.click());
+zone.addEventListener('dragover', e => { e.preventDefault(); zone.classList.add('dragover'); });
+zone.addEventListener('dragleave', () => zone.classList.remove('dragover'));
+zone.addEventListener('drop', e => { e.preventDefault(); zone.classList.remove('dragover'); pickFile(e.dataTransfer.files[0]); });
+fileIn.addEventListener('change', () => { pickFile(fileIn.files[0]); fileIn.value = ''; });
+
+function pickFile(f) {
+  if (!f) return;
+  uploadFile = f;
+  zone.querySelector('.upload-zone-text').innerHTML = `<strong>${f.name}</strong> (${(f.size/1024).toFixed(1)} KB)`;
+  const reader = new FileReader();
+  reader.onload = e => {
+    const parsed = Papa.parse(e.target.result, { header: true, dynamicTyping: true, skipEmptyLines: true });
+    rawRows = parsed.data;
+    document.getElementById('btn-predict').disabled = false;
+    document.getElementById('btn-predict').click();
+  };
+  reader.readAsText(f);
+}
+
+// Predict
+document.getElementById('btn-predict').addEventListener('click', async () => {
+  if (!uploadFile) return;
+  const btn = document.getElementById('btn-predict');
+  btn.disabled = true; btn.innerHTML = '<span class="spinner"></span>';
+  document.getElementById('upload-error').classList.remove('visible');
+
+  const fd = new FormData();
+  fd.append('file', uploadFile);
+
+  try {
+    const res = await fetch(`${API}/predict/all?model=${selectedModel}`, { method: 'POST', body: fd });
+    if (!res.ok) throw new Error(await res.text());
+    lastCsv = await res.text();
+    const parsed = Papa.parse(lastCsv, { header: true, dynamicTyping: true, skipEmptyLines: true });
+    const rows = parsed.data;
+    const n = rows.length;
+
+    document.getElementById('results-area').classList.add('visible');
+
+    // Detect cutoff used
+    const cutoffUsed = rows[0]?._cutoff_used || 'auto';
+    const modelLabel = document.getElementById('model-select').selectedOptions[0].text;
+
+    document.getElementById('info-bar').innerHTML =
+      `<span>${n} cohorts</span><span>Model: ${modelLabel}</span><span>Data detected: ${cutoffUsed.toUpperCase()}</span><span>Predicting: D7 through D360</span>` +
+      `<div class="spacer"></div><button class="download-btn" onclick="dlCSV()">Download Results</button>`;
+
+    // Horizon cards — show average predicted ROAS per horizon with break-even signal
+    const horizonAvgs = {};
+    HORIZONS.forEach(h => {
+      const key = 'pred_' + h;
+      if (key in rows[0]) {
+        const vals = rows.map(r => r[key]).filter(v => v != null && !isNaN(v));
+        horizonAvgs[h] = vals.length ? vals.reduce((a,b)=>a+b,0)/vals.length : 0;
+      }
+    });
+
+    document.getElementById('horizon-strip').innerHTML = HORIZONS.map(h => {
+      if (!(h in horizonAvgs)) return '';
+      const avg = horizonAvgs[h];
+      const sc = signalClass(avg);
+      return `<div class="horizon-card ${sc}">
+        <div class="horizon-label">${HORIZON_LABELS[h]}</div>
+        <div class="horizon-value ${sc}">${(avg*100).toFixed(1)}%</div>
+        <div class="horizon-signal" style="color:var(--${sc === 'yellow' ? 'amber' : sc})">${signalLabel(avg)}</div>
+      </div>`;
+    }).join('');
+
+    // Predictions table — identity cols + ROAS FACT + all predicted horizons
+    const idCols = ['channel','game','country','platform','installs','spend','cpi'];
+    // ROAS FACT: compute from uploaded data if revenue columns exist
+    const hasFactD1 = rawRows && rawRows[0] && ('iap_revenue_d1' in rawRows[0]) && ('ad_revenue_d1' in rawRows[0]) && ('spend' in rawRows[0]);
+    const hasFactD3 = rawRows && rawRows[0] && ('iap_revenue_d3' in rawRows[0]) && ('ad_revenue_d3' in rawRows[0]);
+    // Actual ROAS columns from source data
+    const factCols = [];
+    if (hasFactD1) factCols.push('roas_fact_d1');
+    if (hasFactD3) factCols.push('roas_fact_d3');
+    // Check for actual ROAS columns in uploaded data
+    HORIZONS.forEach(h => { if (rawRows[0] && (h in rawRows[0])) factCols.push(h + '_fact'); });
+
+    // Build prediction columns
+    const predCols = HORIZONS.map(h => 'pred_' + h).filter(c => c in rows[0]);
+    const signalCols = HORIZONS.map(h => 'pred_' + h + '_signal').filter(c => c in rows[0]);
+
+    // Merge fact data into rows
+    if (rawRows) {
+      rows.forEach((row, i) => {
+        const raw = rawRows[i] || {};
+        if (hasFactD1) {
+          const rev = (raw.iap_revenue_d1||0) + (raw.ad_revenue_d1||0);
+          row.roas_fact_d1 = raw.spend > 0 ? rev / raw.spend : 0;
+        }
+        if (hasFactD3) {
+          const rev = (raw.iap_revenue_d3||0) + (raw.ad_revenue_d3||0);
+          row.roas_fact_d3 = raw.spend > 0 ? rev / raw.spend : 0;
+        }
+        HORIZONS.forEach(h => {
+          if (h in raw) row[h + '_fact'] = raw[h];
+        });
+      });
+    }
+
+    // Table columns: id + facts + predictions with signals interleaved
+    const tableCols = [...idCols.filter(c => c in rows[0])];
+    factCols.forEach(c => { if (rows[0][c] != null) tableCols.push(c); });
+    predCols.forEach(c => { tableCols.push(c); });
+
+    const colLabels = {};
+    idCols.forEach(c => colLabels[c] = c);
+    colLabels.roas_fact_d1 = 'ROAS Fact D1';
+    colLabels.roas_fact_d3 = 'ROAS Fact D3';
+    HORIZONS.forEach(h => {
+      colLabels['pred_' + h] = HORIZON_LABELS[h];
+      colLabels[h + '_fact'] = HORIZON_LABELS[h] + ' Fact';
+    });
+
+    document.getElementById('pred-thead').innerHTML = '<tr>' + tableCols.map(c => `<th>${colLabels[c]||c}</th>`).join('') + '</tr>';
+    document.getElementById('pred-tbody').innerHTML = rows.slice(0,500).map(row => '<tr>' + tableCols.map(col => {
+      let v = row[col], cls = '';
+      if (v == null || v === '') return '<td></td>';
+      if (col.startsWith('pred_roas') || col.startsWith('roas_fact') || col.endsWith('_fact')) {
+        cls = v >= 1.0 ? 'sg' : v >= 0.8 ? 'sy' : 'sr';
+        v = (v * 100).toFixed(1) + '%';
+      } else if (col === 'spend' || col === 'cpi') {
+        v = '$' + (v||0).toFixed(2);
+      } else if (typeof v === 'number') {
+        v = Number.isInteger(v) ? v.toLocaleString() : v.toFixed(4);
+      }
+      return `<td class="${cls}">${v}</td>`;
+    }).join('') + '</tr>').join('');
+
+    if (rawRows) renderDataExplorer(rawRows);
+
+  } catch(e) {
+    const err = document.getElementById('upload-error');
+    err.textContent = 'Error: ' + e.message;
+    err.classList.add('visible');
+  }
+
+  btn.disabled = false; btn.textContent = 'Predict';
+});
+
+function renderDataExplorer(rows) {
+  const n = rows.length;
+  const catCols = ['channel','game','country','platform','bid_strategy'].filter(c => c in rows[0]);
+
+  const stats = [];
+  stats.push({ label: 'Cohorts', value: n.toLocaleString() });
+  if ('installs' in rows[0]) { const t = rows.reduce((s,r) => s+(r.installs||0), 0); stats.push({ label: 'Total Installs', value: t.toLocaleString() }); }
+  if ('spend' in rows[0]) { const t = rows.reduce((s,r) => s+(r.spend||0), 0); stats.push({ label: 'Total Spend', value: '$'+t.toLocaleString(undefined,{maximumFractionDigits:0}) }); }
+  if ('cpi' in rows[0]) { const v = rows.map(r=>r.cpi).filter(v=>v>0).sort((a,b)=>a-b); stats.push({ label: 'Median CPI', value: '$'+(v[Math.floor(v.length/2)]||0).toFixed(2) }); }
+  if ('retention_d1' in rows[0]) { const v = rows.map(r=>r.retention_d1).filter(v=>v>0).sort((a,b)=>a-b); stats.push({ label: 'Median R1', value: ((v[Math.floor(v.length/2)]||0)*100).toFixed(1)+'%' }); }
+  catCols.forEach(c => { const u = [...new Set(rows.map(r=>r[c]))].filter(Boolean); stats.push({ label: c, value: u.length, sub: u.slice(0,3).join(', ')+(u.length>3?'...':'') }); });
+
+  document.getElementById('data-stats').innerHTML = stats.map(s => `<div class="stat-card"><div class="stat-label">${s.label}</div><div class="stat-value">${s.value}</div>${s.sub?`<div class="stat-sub">${s.sub}</div>`:''}</div>`).join('');
+
+  let ch = '';
+  catCols.slice(0,3).forEach(col => {
+    const counts = {}; rows.forEach(r => { const v=r[col]; if(v) counts[v]=(counts[v]||0)+1; });
+    const sorted = Object.entries(counts).sort((a,b)=>b[1]-a[1]); const max = sorted[0]?.[1]||1;
+    ch += `<div class="bar-chart"><div style="font-family:var(--mono);font-size:0.68rem;text-transform:uppercase;letter-spacing:0.1em;color:var(--text-2);margin-bottom:6px;">By ${col}</div>`;
+    sorted.forEach(([k,v]) => { ch += `<div class="bar-row"><div class="bar-label">${k}</div><div class="bar-track"><div class="bar-fill" style="width:${v/max*100}%">${v}</div></div></div>`; });
+    ch += '</div>';
+  });
+  document.getElementById('data-charts').innerHTML = ch;
+
+  const allCols = Object.keys(rows[0]);
+  document.getElementById('data-thead').innerHTML = '<tr>' + allCols.map(c => `<th>${c}</th>`).join('') + '</tr>';
+  document.getElementById('data-tbody').innerHTML = rows.slice(0,200).map(row => '<tr>' + allCols.map(c => { let v=row[c]; if(typeof v==='number') v=Number.isInteger(v)?v.toLocaleString():v.toFixed(4); return `<td>${v??''}</td>`; }).join('') + '</tr>').join('');
+}
+
+function dlCSV() {
+  if (!lastCsv) return;
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([lastCsv], {type:'text/csv'}));
+  a.download = 'roas_predictions.csv';
+  a.click();
+}
+</script>
+</body>
+</html>

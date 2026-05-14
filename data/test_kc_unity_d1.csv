@@ -1,0 +1,11 @@
+install_date,channel,game,country,platform,bid_strategy,impressions,clicks,installs,spend,cpm,cpc,ctr,cvr,cpi,retention_d1,sessions_d1,tutorial_completions,iap_revenue_d1,ad_revenue_d1,day_of_week,is_weekend,month
+2024-04-11,unity_ads,kingdom_clash,CA,ios,max_installs,61149,1381,81,486.37,7.28,0.35,0.02259,0.05875,6.0,0.2253,148,45,13.88,3.5,3,0,4
+2024-03-01,unity_ads,kingdom_clash,IN,ios,target_cpa,21849,344,23,35.99,1.76,0.1,0.01577,0.0678,1.56,0.3447,70,14,0.58,0.2,4,0,3
+2024-12-07,unity_ads,kingdom_clash,CA,ios,target_cpa,54682,1044,65,418.58,6.95,0.4,0.01911,0.0626,6.44,0.2977,96,34,9.84,2.79,5,1,12
+2024-07-22,unity_ads,kingdom_clash,CA,android,max_installs,79885,1436,108,341.16,4.43,0.24,0.01798,0.07529,3.16,0.2269,280,67,9.76,2.72,0,0,7
+2024-05-06,unity_ads,kingdom_clash,CA,ios,target_cpa,20890,452,23,112.16,6.27,0.25,0.02168,0.05282,4.88,0.2207,43,13,2.45,1.26,0,0,5
+2024-08-23,unity_ads,kingdom_clash,CA,android,target_cpa,46419,659,28,233.0,4.75,0.35,0.01422,0.04266,8.32,0.2075,36,14,1.73,0.9,4,0,8
+2024-03-15,unity_ads,kingdom_clash,BR,android,target_cpa,93469,1877,103,157.41,1.84,0.08,0.02008,0.05504,1.53,0.3216,338,59,2.32,1.0,4,0,3
+2024-12-06,unity_ads,kingdom_clash,JP,android,target_cpa,66120,1603,132,296.74,5.48,0.19,0.02425,0.08294,2.25,0.3676,401,71,19.58,5.23,4,0,12
+2024-08-18,unity_ads,kingdom_clash,DE,android,target_cpa,54204,904,69,151.12,3.36,0.17,0.01669,0.07701,2.19,0.346,176,45,7.26,1.14,6,1,8
+2024-04-07,unity_ads,kingdom_clash,CA,ios,target_cpa,9767,168,9,66.24,7.54,0.39,0.01722,0.05705,7.36,0.2197,25,5,1.09,0.54,6,1,4

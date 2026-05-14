@@ -1,0 +1,9 @@
+fastapi
+uvicorn
+pandas
+scikit-learn
+lightgbm
+xgboost
+joblib
+shap
+python-multipart

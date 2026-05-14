@@ -1,0 +1,16 @@
+install_date,channel,game,country,platform,bid_strategy,impressions,clicks,installs,spend,cpm,cpc,ctr,cvr,cpi,retention_d1,sessions_d1,tutorial_completions,iap_revenue_d1,ad_revenue_d1,day_of_week,is_weekend,month
+2025-03-15,meta,puzzle_blast,US,ios,target_roas,50000,3000,200,150,2.5,0.15,0.06,0.07,1.2,0.55,300,150,25,15,3,0,3
+2025-03-15,google,puzzle_blast,CA,ios,target_roas,55000,3300,220,180,2.5,0.15,0.06,0.07,1.3,0.5700000000000001,320,160,28,17,3,0,3
+2025-03-15,meta,puzzle_blast,US,ios,target_roas,60000,3600,240,210,2.5,0.15,0.06,0.07,1.4,0.5900000000000001,340,170,31,19,3,0,3
+2025-03-15,google,kingdom_clash,JP,ios,target_roas,65000,3900,260,240,2.5,0.15,0.06,0.07,1.5,0.6100000000000001,360,180,34,21,3,0,3
+2025-03-15,tiktok,puzzle_blast,US,android,target_roas,70000,4200,280,270,2.5,0.15,0.06,0.07,1.6,0.63,380,190,37,23,3,0,3
+2025-03-15,meta,puzzle_blast,CA,ios,target_roas,75000,4500,300,300,2.5,0.15,0.06,0.07,1.7,0.55,400,200,40,25,3,0,3
+2025-03-15,google,kingdom_clash,AU,ios,target_roas,80000,4800,320,330,2.5,0.15,0.06,0.07,1.8,0.5700000000000001,420,210,43,27,3,0,3
+2025-03-15,meta,puzzle_blast,GB,ios,target_roas,85000,5100,340,360,2.5,0.15,0.06,0.07,1.9,0.5900000000000001,440,220,46,29,3,0,3
+2025-03-15,applovin,puzzle_blast,US,ios,target_roas,90000,5400,360,390,2.5,0.15,0.06,0.07,2.0,0.6100000000000001,460,230,49,31,3,0,3
+2025-03-15,meta,kingdom_clash,JP,ios,target_roas,95000,5700,380,420,2.5,0.15,0.06,0.07,2.1,0.63,480,240,52,33,3,0,3
+2025-03-15,google,puzzle_blast,CA,ios,target_roas,100000,6000,400,450,2.5,0.15,0.06,0.07,2.2,0.55,500,250,55,35,3,0,3
+2025-03-15,meta,puzzle_blast,US,android,target_roas,105000,6300,420,480,2.5,0.15,0.06,0.07,2.3,0.5700000000000001,520,260,58,37,3,0,3
+2025-03-15,tiktok,kingdom_clash,US,ios,target_roas,110000,6600,440,510,2.5,0.15,0.06,0.07,2.4000000000000004,0.5900000000000001,540,270,61,39,3,0,3
+2025-03-15,meta,puzzle_blast,DE,ios,target_roas,115000,6900,460,540,2.5,0.15,0.06,0.07,2.5,0.6100000000000001,560,280,64,41,3,0,3
+2025-03-15,google,puzzle_blast,CA,ios,target_roas,120000,7200,480,570,2.5,0.15,0.06,0.07,2.6,0.63,580,290,67,43,3,0,3

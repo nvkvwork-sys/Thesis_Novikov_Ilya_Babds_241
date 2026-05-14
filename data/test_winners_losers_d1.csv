@@ -1,0 +1,16 @@
+install_date,channel,game,country,platform,bid_strategy,impressions,clicks,installs,spend,cpm,cpc,ctr,cvr,cpi,retention_d1,sessions_d1,tutorial_completions,iap_revenue_d1,ad_revenue_d1,day_of_week,is_weekend,month
+2024-06-06,google,puzzle_blast,DE,ios,max_installs,13679,200,24,113.63,9.1,0.57,0.01468,0.12251,4.73,0.4231,72,16,2.65,1.62,3,0,6
+2024-08-07,meta,kingdom_clash,DE,ios,max_installs,16173,174,11,176.22,13.36,1.01,0.01077,0.06573,16.02,0.2373,33,7,1.27,0.56,2,0,8
+2024-04-22,google,puzzle_blast,GB,android,max_installs,59198,1073,137,294.26,5.79,0.27,0.01814,0.12799,2.15,0.4743,513,109,13.53,5.1,0,0,4
+2024-02-27,applovin,speed_racers,IN,android,max_installs,61823,659,57,88.5,1.51,0.13,0.01066,0.08658,1.55,0.2662,126,33,0.45,0.22,1,0,2
+2024-02-27,unity_ads,puzzle_blast,GB,ios,max_installs,48459,1032,74,319.14,7.44,0.31,0.0213,0.07201,4.31,0.3504,181,47,8.85,4.21,1,0,2
+2024-05-02,applovin,puzzle_blast,JP,ios,target_cpa,47846,585,54,545.58,12.57,0.93,0.01225,0.09332,10.1,0.476,157,39,10.82,6.8,3,0,5
+2024-08-31,tiktok,kingdom_clash,CA,android,target_roas,98885,1630,161,279.77,3.39,0.17,0.01649,0.09881,1.74,0.3368,390,86,19.56,7.17,5,1,8
+2024-02-19,unity_ads,puzzle_blast,JP,ios,max_installs,124422,2532,179,701.68,6.64,0.28,0.02036,0.07083,3.92,0.4738,572,146,31.53,18.46,0,0,2
+2024-10-23,applovin,speed_racers,BR,ios,target_cpa,14755,152,12,61.18,4.85,0.4,0.01037,0.08393,5.1,0.2878,20,6,0.36,0.16,2,0,10
+2024-07-11,unity_ads,puzzle_blast,JP,ios,max_installs,28014,507,39,158.8,6.41,0.31,0.01812,0.07787,4.07,0.4233,93,30,9.29,4.21,3,0,7
+2024-03-09,tiktok,speed_racers,DE,ios,target_roas,85986,1486,107,467.13,5.8,0.31,0.01729,0.07256,4.37,0.3916,433,76,14.02,4.75,5,1,3
+2024-07-15,meta,puzzle_blast,CA,android,max_installs,64869,721,49,350.76,5.66,0.49,0.01112,0.06912,7.16,0.341,185,38,2.61,1.3,0,0,7
+2024-11-07,tiktok,puzzle_blast,JP,android,target_cpa,120440,2186,113,671.54,6.05,0.31,0.01815,0.05175,5.94,0.2291,409,71,4.69,5.31,3,0,11
+2024-05-25,unity_ads,puzzle_blast,DE,android,max_installs,102537,2236,206,337.08,3.65,0.15,0.02181,0.09253,1.64,0.5,739,173,15.44,7.53,5,1,5
+2024-04-17,tiktok,kingdom_clash,DE,android,target_roas,89414,1950,151,448.88,6.08,0.23,0.02181,0.07788,2.97,0.3692,541,78,15.69,3.73,2,0,4
